@@ -11,11 +11,9 @@ from alembic import context
 # access to the values within the .ini file in use.
 config = context.config
 
-from app.core.config import settings
-from app.db.base import Base
-from app.core.config import settings
-from app.db.base import Base
 import app.models  # noqa: F401
+from app.core.config import settings
+from app.db.base import Base
 
 config.set_main_option("sqlalchemy.url", settings.database_url)
 
