@@ -3,10 +3,11 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser
+from app.api.deps import ArqDep, CurrentUser
 from app.core.config import settings
 from app.db.session import get_session
 from app.models import Document, User
@@ -33,7 +34,7 @@ async def get_owned_document(
 
 @router.post("", response_model=DocumentRead, status_code=status.HTTP_201_CREATED)
 async def upload_document(
-    file: UploadFile, current_user: CurrentUser, session: SessionDep
+    file: UploadFile, current_user: CurrentUser, session: SessionDep, arq: ArqDep
 ) -> Document:
     original_name = Path(file.filename or "").name
     extension = Path(original_name).suffix.lower()
@@ -75,6 +76,14 @@ async def upload_document(
         storage.delete_file(relative_path)
         raise
     await session.refresh(document)
+
+    try:
+        await arq.enqueue_job("process_document_job", str(document.id))
+    except (RedisError, OSError):
+        document.status = "failed"
+        document.error = "Could not queue the document for processing"
+        await session.commit()
+        await session.refresh(document)
     return document
 
 
