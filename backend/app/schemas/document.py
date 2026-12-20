@@ -12,4 +12,5 @@ class DocumentRead(BaseModel):
     content_type: str
     size_bytes: int
     status: str
+    error: str | None = None
     created_at: datetime
