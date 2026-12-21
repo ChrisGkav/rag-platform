@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api import auth, documents
+from app.api import auth, documents, search
 from app.core.config import settings
 from app.db.session import get_session
 
@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(documents.router)
-
+app.include_router(search.router)
 
 @app.get("/health")
 async def health() -> dict[str, str]:
